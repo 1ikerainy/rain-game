@@ -1,0 +1,201 @@
+/* 기존 스타일 */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background-color: #282c34;
+  color: white;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.game-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  margin: 0 0 10px 0;
+  color: #61dafb;
+}
+
+.stats p {
+  margin: 5px 0;
+  font-size: 1.1rem;
+}
+
+.hint {
+  color: #ffeb3b;
+  font-size: 0.9rem !important;
+  margin-top: 10px !important;
+}
+
+/* --- [수정된 부분] 게임 화면 (하늘 배경) --- */
+.game-board {
+  position: relative;
+  width: 600px;
+  height: 600px;
+  /* 주간 하늘 그라데이션 (밝은 파랑 -> 흰색) */
+  background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%);
+  border: 4px solid #61dafb;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 20px rgba(97, 218, 251, 0.2);
+}
+
+/* 구름 효과를 위한 가상 요소 (::before, ::after) */
+.game-board::before,
+.game-board::after {
+  content: "";
+  position: absolute;
+  width: 200%; /* 더 넓게 만들어 자연스러운 루핑 */
+  height: 100%;
+  top: 0;
+  left: -100%; /* 보이지 않는 곳에서 시작 */
+  opacity: 0.3; /* 투명하게 */
+  /* CSS 그라데이션으로 추상적인 구름 패턴 생성 */
+  background-image:
+    radial-gradient(ellipse at 10% 20%, white, transparent 30%),
+    radial-gradient(ellipse at 30% 10%, white, transparent 40%),
+    radial-gradient(ellipse at 60% 30%, white, transparent 30%),
+    radial-gradient(ellipse at 80% 20%, white, transparent 40%);
+  background-size: 200px 150px;
+  filter: blur(10px); /* 구름처럼 부드럽게 */
+}
+
+/* 첫 번째 구름 레이어: 느리게 움직임 */
+.game-board::before {
+  background-color: rgba(255, 255, 255, 0.5); /* 구름 색 추가 */
+  z-index: 1; /* 플레이어 뒤 */
+  animation: moveClouds1 60s infinite linear;
+}
+
+/* 두 번째 구름 레이어: 더 빠르고, 플레이어 앞에 위치 (원근감) */
+.game-board::after {
+  opacity: 0.2; /* 더 투명하게 */
+  z-index: 2; /* 아이템 뒤, 비/눈 이펙트 아래 */
+  animation: moveClouds2 30s infinite linear;
+}
+
+/* 애니메이션 정의: 구름 이동 */
+@keyframes moveClouds1 {
+  0% { left: -100%; }
+  100% { left: 0%; }
+}
+
+@keyframes moveClouds2 {
+  0% { left: 0%; }
+  100% { left: -100%; }
+}
+
+/* 이하 기존 코드와 동일 */
+.item {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  font-size: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  transition: top 0.5s ease, left 0.5s ease;
+}
+
+.player {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  transition: width 0.3s, height 0.3s, font-size 0.3s;
+  z-index: 10; /* 플레이어는 구름 사이에 위치 */
+}
+
+/* 게임 오버 화면 */
+.game-over {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 20;
+}
+
+.game-over h2 {
+  font-size: 3rem;
+  color: #ff6b6b;
+  margin-bottom: 10px;
+}
+
+.game-over button {
+  padding: 10px 20px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  background-color: #61dafb;
+  border: none;
+  border-radius: 5px;
+  color: #282c34;
+  font-weight: bold;
+}
+
+.game-over button:hover {
+  background-color: #4fa8c7;
+}
+
+/* --- 비/눈 이펙트 화면 --- */
+.effect-layer {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 2rem;
+  font-weight: bold;
+  z-index: 15; /* 비/눈 이펙트는 아이템 뒤, 구름 위에 위치 */
+  color: white;
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+}
+
+.effect-layer.rain {
+  background: linear-gradient(to bottom, rgba(52, 152, 219, 0.3), rgba(41, 128, 185, 0.8));
+  animation: rainDown 0.5s infinite linear;
+}
+
+.effect-layer.snow {
+  background: linear-gradient(to bottom, rgba(236, 240, 241, 0.3), rgba(189, 195, 199, 0.8));
+  animation: snowDown 2s infinite linear;
+}
+
+@keyframes rainDown {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 600px; }
+}
+
+@keyframes snowDown {
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
+}
+
+/* --- h2o.png 수증기 분자 아이템 스타일 --- */
+.vapor-icon {
+  width: 100%; /* 부모 요소(.item)의 크기인 30px에 맞춤 */
+  height: 100%;
+  object-fit: contain; /* 이미지가 찌그러지지 않고 예쁘게 들어가도록 설정 */
+  
+  /* 만약 h2o.png의 배경이 투명하지 않고 흰색이라면 아래 주석을 해제하세요 */
+  /* mix-blend-mode: multiply; */
+}
