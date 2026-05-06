@@ -23,6 +23,13 @@ interface Item {
 const App: React.FC = () => {
   const [mode, setMode] = useState<Mode>('coalescence');
   const [score, setScore] = useState<number>(0);
+  
+  // [추가] 최고 점수 상태 (로컬 스토리지에서 초기값 불러오기)
+  const [bestScore, setBestScore] = useState<number>(() => {
+    const savedScore = localStorage.getItem('waterGameBestScore');
+    return savedScore ? parseInt(savedScore, 10) : 0;
+  });
+
   const [lives, setLives] = useState<number>(MAX_LIVES);
   const [collected, setCollected] = useState<number>(0);
   const [gameOver, setGameOver] = useState<boolean>(false);
@@ -30,7 +37,6 @@ const App: React.FC = () => {
   const [playerPos, setPlayerPos] = useState({ x: 300, y: 300 });
   const [effect, setEffect] = useState<'rain' | 'snow' | null>(null);
   
-  // [추가] 제한 시간 상태
   const [timeLeft, setTimeLeft] = useState<number>(GAME_TIME);
 
   const playerSize = PLAYER_BASE_SIZE + collected * 5;
@@ -47,8 +53,15 @@ const App: React.FC = () => {
   const targetItem: ItemType = isCoalescence ? 'drop' : 'vapor';
   const poisonItem: ItemType = isCoalescence ? 'vapor' : 'drop';
 
-  // 남은 시간이 30초 이하인지 판별하는 변수 (피버 타임)
   const isFrenzy = timeLeft <= 30;
+
+  // [추가] 현재 점수가 최고 점수를 넘으면 업데이트 및 로컬 스토리지 저장
+  useEffect(() => {
+    if (score > bestScore) {
+      setBestScore(score);
+      localStorage.setItem('waterGameBestScore', score.toString());
+    }
+  }, [score, bestScore]);
 
   // 안전지대 계산 함수
   const getSafePosition = useCallback((pPos: {x: number, y: number}, pSize: number) => {
@@ -84,14 +97,14 @@ const App: React.FC = () => {
     setItems(newItems);
   }, [getSafePosition]);
 
-  // [추가] 타이머 로직 (1초마다 시간 감소)
+  // 타이머 로직
   useEffect(() => {
     if (gameOver || effect) return;
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
-          setGameOver(true); // 시간이 0이 되면 게임 오버
+          setGameOver(true);
           return 0;
         }
         return prev - 1;
@@ -108,11 +121,10 @@ const App: React.FC = () => {
     }
   }, [items.length, gameOver, effect, generateItems]);
 
-  // [수정] 아이템 리스폰 로직 (30초 남았을 때 속도 변경)
+  // 아이템 리스폰 로직
   useEffect(() => {
     if (gameOver || effect) return;
 
-    // isFrenzy가 true(30초 이하)면 150ms(0.15초), false면 500ms(0.5초) 적용
     const spawnRate = isFrenzy ? 150 : 500;
 
     const interval = setInterval(() => {
@@ -129,7 +141,7 @@ const App: React.FC = () => {
     }, spawnRate);
 
     return () => clearInterval(interval);
-  }, [gameOver, effect, getSafePosition, isFrenzy]); // isFrenzy가 바뀔 때마다 interval 재설정
+  }, [gameOver, effect, getSafePosition, isFrenzy]);
 
   // 키보드 이동 로직
   useEffect(() => {
@@ -207,7 +219,6 @@ const App: React.FC = () => {
     generateItems(300, 300, PLAYER_BASE_SIZE);
   };
 
-  // 타이머를 MM:SS 형식으로 변환하는 함수
   const formatTime = (time: number) => {
     const minutes = Math.floor(time / 60);
     const seconds = time % 60;
@@ -216,54 +227,19 @@ const App: React.FC = () => {
 
   return (
     <div className="game-container">
-      <div className="header">
-        <h1>비가 만들어지는 과정 🌧️</h1>
-        <div className="stats">
-          <p>모드: <strong>{isCoalescence ? '병합설 (물방울 합치기)' : '빙정설 (얼음결정에 수증기 붙기)'}</strong></p>
-          <p>
-            점수: {score} | 목숨: {'❤️'.repeat(lives)} | 모은 개수: {collected}/{WIN_CONDITION}
-            <span style={{ 
-              marginLeft: '15px', 
-              color: isFrenzy ? '#ff6b6b' : '#61dafb', // 30초 이하일 때 빨간색으로 경고
-              fontWeight: 'bold' 
-            }}>
-              ⏳ 남은 시간: {formatTime(timeLeft)}
-            </span>
-          </p>
-          <p className="hint">
-            {isCoalescence 
-              ? '조작: 방향키 | 목표: 💧(물방울)을 먹으세요! [수증기 분자]를 먹으면 아파요!' 
-              : '조작: 방향키 | 목표: [수증기 분자]를 먹으세요! 💧(물방울)을 먹으면 아파요!'}
-          </p>
-        </div>
-      </div>
-
       <div className="game-board">
-        {/* 아이템 렌더링 */}
         {!gameOver && !effect && items.map((item) => (
-          <div
-            key={item.id}
-            className="item"
-            style={{ left: item.x, top: item.y }}
-          >
-            {item.type === 'drop' ? (
-              '💧'
-            ) : (
-              <img src={h2oIcon} alt="h2o molecule" className="vapor-icon" />
-            )}
+          <div key={item.id} className="item" style={{ left: item.x, top: item.y }}>
+            {item.type === 'drop' ? '💧' : <img src={h2oIcon} alt="h2o molecule" className="vapor-icon" />}
           </div>
         ))}
 
-        {/* 플레이어 렌더링 */}
         {!gameOver && !effect && (
           <div
             className="player"
             style={{
-              left: playerPos.x,
-              top: playerPos.y,
-              width: playerSize,
-              height: playerSize,
-              fontSize: playerSize * 0.7,
+              left: playerPos.x, top: playerPos.y,
+              width: playerSize, height: playerSize, fontSize: playerSize * 0.7,
             }}
           >
             {playerIcon}
@@ -280,13 +256,43 @@ const App: React.FC = () => {
           <div className="game-over">
             <h2>게임 오버!</h2>
             <p>최종 점수: {score}점</p>
-            {/* 목숨이 0이 된 것인지 시간이 다 된 것인지 표시 */}
             <p style={{ color: '#ffeb3b', marginBottom: '20px' }}>
               {lives <= 0 ? '목숨을 모두 잃었습니다.' : '시간이 초과되었습니다!'}
             </p>
             <button onClick={restartGame}>다시 시작하기</button>
           </div>
         )}
+      </div>
+
+      <div className="info-panel">
+        <h1>눈, 비 만들기 🌧️</h1>
+        <div className="stats">
+          <p>모드: <strong>{isCoalescence ? '병합설 (물방울 합치기)' : '빙정설 (얼음결정에 수증기 붙기)'}</strong></p>
+          
+          {/* [수정] 점수 옆에 최고 점수 표시 추가 */}
+          <p>
+            점수: <strong>{score}</strong>점 
+            <span style={{ fontSize: '0.85em', color: '#ffeb3b', marginLeft: '10px' }}>
+              (🏆 최고: {bestScore}점)
+            </span>
+          </p>
+
+          <p>목숨: {'❤️'.repeat(lives)}</p>
+          <p>모은 개수: {collected}/{WIN_CONDITION}</p>
+          <p style={{ 
+            color: isFrenzy ? '#ff6b6b' : '#61dafb', 
+            fontWeight: 'bold',
+            marginTop: '15px'
+          }}>
+            ⏳ 남은 시간: {formatTime(timeLeft)}
+          </p>
+          <div className="hint">
+              <>
+                조작: 방향키<br />
+                💧: 물방울, <img src={h2oIcon} alt="h2o" style={{ width: '22px', verticalAlign: 'middle', margin: '0 4px', filter: 'drop-shadow(0 0 2px rgba(255,255,255,0.5))' }} />: 수증기<br />
+              </>
+          </div>
+        </div>
       </div>
     </div>
   );

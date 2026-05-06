@@ -1,4 +1,3 @@
-/* 기존 스타일 */
 * {
   box-sizing: border-box;
 }
@@ -12,33 +11,18 @@ body {
   background-color: #282c34;
   color: white;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
 }
 
 .game-container {
   display: flex;
-  flex-direction: column;
+  flex-direction: row; /* 왼쪽(게임판) - 오른쪽(설명창) 가로 배치 */
   align-items: center;
-}
-
-.header {
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.header h1 {
-  margin: 0 0 10px 0;
-  color: #61dafb;
-}
-
-.stats p {
-  margin: 5px 0;
-  font-size: 1.1rem;
-}
-
-.hint {
-  color: #ffeb3b;
-  font-size: 0.9rem !important;
-  margin-top: 10px !important;
+  justify-content: center;
+  gap: 40px; /* 게임판과 설명창 사이의 간격 */
+  width: 100%;
+  max-width: 1200px; /* 최대 넓이 제한 */
+  padding: 20px;
 }
 
 /* --- [수정된 부분] 게임 화면 (하늘 배경) --- */
@@ -46,7 +30,7 @@ body {
   position: relative;
   width: 600px;
   height: 600px;
-  /* 주간 하늘 그라데이션 (밝은 파랑 -> 흰색) */
+  flex-shrink: 0; /* 화면이 좁아져도 게임판 크기가 줄어들지 않게 보호 */
   background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%);
   border: 4px solid #61dafb;
   border-radius: 10px;
@@ -198,4 +182,90 @@ body {
   
   /* 만약 h2o.png의 배경이 투명하지 않고 흰색이라면 아래 주석을 해제하세요 */
   /* mix-blend-mode: multiply; */
+}
+/* =========================================
+   오른쪽: 정보 패널 스타일 (글래스모피즘 디자인 적용) 
+   ========================================= */
+
+.info-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1; 
+  max-width: 420px; 
+  
+  /* 반투명한 유리 질감 효과 (Glassmorphism) */
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3);
+  
+  padding: 35px 30px;
+  border-radius: 20px;
+}
+
+/* 게임 제목 스타일 (은은한 네온 글로우 효과) */
+.info-panel h1 {
+  margin-top: 0;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(79, 172, 254, 0.8), 0 0 20px rgba(0, 242, 254, 0.5);
+  font-size: 2.1rem;
+  margin-bottom: 25px;
+  text-align: center;
+  word-break: keep-all; 
+  letter-spacing: 1px;
+}
+
+/* 스탯 컨테이너 간격 조절 */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px; /* 항목 사이 간격 */
+}
+
+/* 개별 스탯(모드, 점수, 목숨 등)을 깔끔한 UI 블록으로 디자인 */
+.stats p {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.5;
+  background: rgba(0, 0, 0, 0.25); /* 어두운 반투명 배경 */
+  padding: 14px 20px;
+  border-radius: 12px;
+  border-left: 4px solid #61dafb; /* 왼쪽에 포인트 컬러 라인 */
+  transition: transform 0.2s ease, background 0.2s ease;
+  font-weight: 500;
+}
+
+/* 스탯 블록에 마우스를 올렸을 때의 상호작용 (선택 사항) */
+.stats p:hover {
+  transform: translateX(5px);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* 힌트 상자 디자인 (눈에 띄면서도 부드럽게) */
+.hint {
+  color: #fdf5e6;
+  font-size: 1.05rem;
+  margin-top: 25px;
+  
+  /* 노란색 테마의 은은한 배경과 테두리 */
+  background: linear-gradient(to right, rgba(255, 235, 59, 0.1), rgba(255, 235, 59, 0.02));
+  border: 1px solid rgba(255, 235, 59, 0.3);
+  border-radius: 12px;
+  padding: 20px;
+  line-height: 1.6;
+  white-space: pre-line; 
+  position: relative;
+}
+
+/* 힌트 상자 안쪽에 '💡 팁' 이라는 라벨 추가 (가상 요소 활용) */
+.hint::before {
+  content: '💡 조작 및 목표';
+  display: block;
+  font-weight: bold;
+  color: #ffeb3b;
+  margin-bottom: 10px;
+  font-size: 1.1rem;
+  letter-spacing: 0.5px;
 }
